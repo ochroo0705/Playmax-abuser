@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playmax · Payment preview</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#192c36;background:#f3f6f6;margin:0}
+main{width:min(940px,94%);margin:36px auto}header,form,section{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1px;margin:4px 0}
+small,label,footer{color:#516570;font-size:14px}b{color:#006c60;background:#dcf4ec;padding:6px 12px;border-radius:20px;font-size:13px}
+form,article,div{background:white;border:1px solid #d9e3e5;border-radius:14px}
+form{margin:22px 0 10px;padding:20px;align-items:end}
+input,button{display:block;font:inherit;font-size:16px;border:1px solid #b7c9ce;padding:10px 14px;border-radius:8px;background:white;color:inherit}
+input{margin-top:6px;width:130px}button{cursor:pointer;font-weight:600}button:first-of-type{background:#006c60;color:white;border-color:#006c60}
+article{padding:16px 22px;flex:1;min-width:140px}strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+section{margin:20px 0}div{overflow:auto;max-height:48vh}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:12px 16px;border-bottom:1px solid #e6eded}th{position:sticky;top:0;background:#e6eded}td:last-child{color:#8d5010}
+footer{margin:16px 0}#status{font-size:14px}p{margin:6px 0}
+</style>
+<main>
+<header><h1>Payment preview</h1><b>Offline · No credits issued</b></header>
+<small id="source"></small>
+<form id="controls">
+<label>Minimum (seconds)<input name="min" required type="number" min="1" max="86400" value="60"></label>
+<label>Maximum (seconds)<input name="max" required type="number" min="1" max="86400" value="120"></label>
+<button>Start / apply</button><button type="button" id="pause">Pause</button>
+</form>
+<p id="status" role="status"></p>
+<section>
+<article><small>Statement rows</small><strong id="total">0</strong></article>
+<article><small>Valid format and amount</small><strong id="valid">0</strong></article>
+<article><small>Needs review</small><strong id="review">0</strong></article>
+</section>
+<p>Хэтэвч рүү нэмэх · 1 MNT = 1 point</p>
+<div><table><thead><tr><th>Row</th><th>User ID</th><th>Points</th><th>Dry-run result</th></tr></thead><tbody></tbody></table></div>
+<footer>Each check reads the selected offline source. Rows without a bank reference cannot be deduplicated. A valid format does not confirm that the Playmax account exists.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),form=el('controls')
+let current,request=0
+async function refresh(path='/state'){
+ const n=++request
+ try{
+ const response=await fetch(path,{method:path==='/state'?'GET':'POST'})
+ if(response.status===409)return
+ if(!response.ok)throw Error('Check your interval or restart the local server.')
+ const s=await response.json()
+ if(n!==request)return
+ if(!current){
+   form.elements.min.value=s.bounds[0]
+   form.elements.max.value=s.bounds[1]
+ }
+ el('source').textContent='Golomt  /  '+s.account+'  /  '+s.file
+ el('status').textContent=s.busy?'Reading statement…':s.error||((s.next?'Next check in '+Math.max(0,Math.ceil((s.next-Date.now())/1000))+'s · '+s.bounds.join('–')+'s':'Paused')+(s.last?' · Last check '+new Date(s.last).toLocaleTimeString():' · Start to read the file'))
+ if(current&&current.last===s.last&&current.error===s.error)return
+ current=s
+ el('total').textContent=s.rows.length
+ el('valid').textContent=s.rows.filter(r=>r.points).length
+ el('review').textContent=s.rows.filter(r=>!['New preview','Already previewed','Simulated save successful'].includes(r.status)).length
+ const body=document.querySelector('tbody')
+ body.replaceChildren()
+ for(const r of s.rows){
+   const tr=body.insertRow()
+   for(const v of [r.row,r.id,r.points?.toLocaleString()??'—',r.status])tr.insertCell().textContent=v
+ }
+ }catch{el('status').textContent='Unable to refresh. Displayed results may be stale.'}
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ if(+form.elements.min.value>+form.elements.max.value)return alert('Minimum must be at most the maximum.')
+ refresh('/start?'+new URLSearchParams(new FormData(form)))
+}
+el('pause').onclick=()=>refresh('/stop')
+refresh()
+setInterval(()=>refresh(),1000)
+</script></html>

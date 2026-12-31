@@ -1,0 +1,40 @@
+[
+  {
+    "ref": "S20001",
+    "amount": "+7,500 MNT",
+    "message": "10123-TEST USER"
+  },
+  {
+    "ref": "S20001",
+    "amount": "+7,500 MNT",
+    "message": "10123-TEST USER"
+  },
+  {
+    "ref": "S20002",
+    "amount": "+8,000 MNT",
+    "message": "10123"
+  },
+  {
+    "ref": "S20003",
+    "amount": "+500 MNT",
+    "message": "12A3"
+  },
+  {
+    "ref": "S20004",
+    "amount": "+500 MNT",
+    "message": "45678",
+    "simulatedSave": "user_not_found"
+  },
+  {
+    "ref": "S20005",
+    "amount": "+700 MNT",
+    "message": "56789",
+    "simulatedSave": "Хадгалах үед алдаа гарлаа!"
+  },
+  {
+    "ref": "S20006",
+    "amount": "+900 MNT",
+    "message": "67890",
+    "simulatedSave": {"formClosed": true, "newToast": "Амжилттай хадгалагдлаа."}
+  }
+]

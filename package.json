@@ -1,0 +1,1 @@
+{"name":"playmax-preview","private":true,"scripts":{"test":"node --test *.test.mjs","start":"node server.mjs"},"dependencies":{"playwright-core":"1.65.2"}}
